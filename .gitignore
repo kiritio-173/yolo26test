@@ -1,0 +1,11 @@
+build/
+models/*.onnx
+models/*.pt
+input/*.jpg
+input/*.png
+output/*.jpg
+output/*.png
+.DS_Store
+*.dylib
+*.so
+
