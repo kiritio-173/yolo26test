@@ -57,7 +57,7 @@ private:
 
     // ONNX Runtime 相关
     Ort::Env env_;
-    Ort::Session session_;
+    std::unique_ptr<Ort::Session> session_;
     Ort::SessionOptions session_options_;
     
     // 输入输出信息

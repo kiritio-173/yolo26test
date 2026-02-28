@@ -1,6 +1,7 @@
 #include "yolo_segmentation.hpp"
 #include <algorithm>
 #include <numeric>
+#include <memory>
 
 namespace yolo {
 
@@ -12,14 +13,14 @@ YoloSegmentation::YoloSegmentation(const std::string& model_path, const std::str
     session_options_.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
     
     // 加载模型
-    session_ = Ort::Session(env_, model_path.c_str(), session_options_);
+    session_ = std::make_unique<Ort::Session>(env_, model_path.c_str(), session_options_);
     
     // 获取输入信息
     Ort::AllocatorWithDefaultOptions allocator;
-    auto input_name = session_.GetInputNameAllocated(0, allocator);
+    auto input_name = session_->GetInputNameAllocated(0, allocator);
     input_names_.push_back(input_name.get());
     
-    auto input_shape = session_.GetInputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
+    auto input_shape = session_->GetInputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
     input_shape_ = std::vector<int64_t>(input_shape.begin(), input_shape.end());
     
     if (input_shape_.size() >= 4) {
@@ -258,7 +259,7 @@ std::vector<SegmentationResult> YoloSegmentation::infer(const cv::Mat& image) {
     );
     
     // 运行推理
-    std::vector<Ort::Value> output_tensors = session_.Run(
+    std::vector<Ort::Value> output_tensors = session_->Run(
         Ort::RunOptions{nullptr},
         input_names_.data(),
         &input_ort,
@@ -269,9 +270,9 @@ std::vector<SegmentationResult> YoloSegmentation::infer(const cv::Mat& image) {
     
     // 获取输出名称（第一次运行时）
     if (output_names_.empty()) {
-        auto output_count = session_.GetOutputCount();
+        auto output_count = session_->GetOutputCount();
         for (size_t i = 0; i < output_count; ++i) {
-            auto output_name = session_.GetOutputNameAllocated(i, allocator);
+            auto output_name = session_->GetOutputNameAllocated(i, allocator);
             output_names_.push_back(strdup(output_name.get()));
         }
     }
